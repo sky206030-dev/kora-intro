@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KORA — 住在你中国的朋友</title>
+<meta name="description" content="KORA 是 Telegram 上的一个 AI，专帮你在中国的城市找到本地人真正去的地方——不是游客陷阱。向中国人介绍 KORA 是什么、怎么用。">
+<style>
+  :root{
+    --paper:#F2EBDD;
+    --paper-2:#ECE3D0;
+    --ink:#1C1714;
+    --ink-soft:#5A5045;
+    --ink-faint:#8A7F6E;
+    --vermilion:#B83A2E;
+    --vermilion-deep:#8E2A20;
+    --jade:#2E5A4E;
+    --rule:#C9BDA0;
+    --chat-bg:#16120E;
+    --chat-fg:#EDE3D2;
+    --chat-soft:#9C907E;
+    --chat-line:#2A241C;
+    --user-bubble:#2E3A3A;
+    --kora-bubble:#211C16;
+    --font-display:"Songti SC","STSong","SimSun","Noto Serif SC",Georgia,"Times New Roman",serif;
+    --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    --font-mono:ui-monospace,"SF Mono","JetBrains Mono","Fira Code",Consolas,"Courier New",monospace;
+    --maxw:1120px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--font-body);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    position:relative;
+  }
+  /* paper grain */
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.11 0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity:.045;
+    pointer-events:none;
+    z-index:1;
+    mix-blend-mode:multiply;
+  }
+  a{color:inherit}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px;position:relative;z-index:2}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(242,235,221,.82);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--rule);
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand .mark{
+    font-family:var(--font-display);
+    font-weight:700;font-size:22px;letter-spacing:.02em;
+  }
+  .brand .mark span{color:var(--vermilion)}
+  .brand .tag{font-size:12px;color:var(--ink-faint);letter-spacing:.18em;text-transform:uppercase}
+  .nav-cta{
+    font-family:var(--font-mono);font-size:12.5px;
+    color:var(--ink);text-decoration:none;
+    border:1px solid var(--ink);padding:7px 14px;border-radius:2px;
+    transition:background .2s,color .2s;
+    white-space:nowrap;
+  }
+  .nav-cta:hover{background:var(--ink);color:var(--paper)}
+
+  /* ---------- hero ---------- */
+  header{padding:64px 0 48px;position:relative}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+  .eyebrow{
+    font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--vermilion);margin-bottom:18px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:28px;height:1px;background:var(--vermilion);display:inline-block}
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(40px,7vw,76px);
+    line-height:1.02;
+    letter-spacing:-.01em;
+    margin-bottom:22px;
+  }
+  h1 .red{color:var(--vermilion);font-style:italic}
+  .hero-quote{
+    font-family:var(--font-display);
+    font-style:italic;
+    font-size:clamp(15px,1.6vw,18px);
+    color:var(--ink-soft);
+    border-left:2px solid var(--vermilion);
+    padding:4px 0 4px 16px;
+    margin-bottom:24px;
+    max-width:46ch;
+  }
+  .hero-lede{font-size:16.5px;color:var(--ink-soft);max-width:48ch;margin-bottom:30px}
+  .hero-lede b{color:var(--ink);font-weight:600}
+  .btn-primary{
+    display:inline-flex;align-items:center;gap:10px;
+    background:var(--ink);color:var(--paper);
+    text-decoration:none;font-size:15px;font-weight:600;
+    padding:13px 22px;border-radius:3px;
+    transition:transform .18s, background .18s;
+    box-shadow:0 6px 0 -1px var(--vermilion);
+  }
+  .btn-primary:hover{transform:translateY(-2px);background:#000}
+  .btn-primary .arrow{transition:transform .2s}
+  .btn-primary:hover .arrow{transform:translateX(4px)}
+
+  /* hero chat preview */
+  .chat-preview{
+    background:var(--chat-bg);
+    border-radius:14px;
+    padding:22px 20px;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.5),0 0 0 1px var(--chat-line);
+    transform:rotate(1.2deg);
+    position:relative;
+  }
+  .chat-preview::after{
+    content:"KORA";position:absolute;top:-14px;right:18px;
+    background:var(--vermilion);color:var(--paper);
+    font-family:var(--font-mono);font-size:11px;letter-spacing:.2em;
+    padding:4px 10px;border-radius:2px;
+  }
+  .cp-head{font-family:var(--font-mono);font-size:11px;color:var(--chat-soft);margin-bottom:16px;letter-spacing:.05em}
+  .bubble{max-width:88%;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.55;margin-bottom:12px}
+  .bubble.user{background:var(--user-bubble);color:#D8E4E2;margin-left:auto;border-bottom-right-radius:3px}
+  .bubble.kora{background:var(--kora-bubble);color:var(--chat-fg);border:1px solid var(--chat-line);border-bottom-left-radius:3px}
+  .bubble.kora .pick{display:block;font-family:var(--font-display);font-weight:600;color:var(--chat-fg);margin-top:6px}
+  .bubble.kora .pick em{color:var(--vermilion);font-style:normal;font-family:var(--font-mono);font-size:11px;margin-left:6px}
+  .cp-typing{display:flex;gap:4px;padding:6px 4px}
+  .cp-typing i{width:6px;height:6px;border-radius:50%;background:var(--chat-soft);display:block;animation:blink 1.4s infinite}
+  .cp-typing i:nth-child(2){animation-delay:.2s}
+  .cp-typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+  /* ---------- section frame ---------- */
+  section{padding:72px 0;position:relative}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:42px;border-bottom:1px solid var(--rule);padding-bottom:18px}
+  .sec-num{
+    font-family:var(--font-mono);font-size:13px;color:var(--vermilion);
+    letter-spacing:.1em;flex-shrink:0;
+  }
+  .sec-title{
+    font-family:var(--font-display);font-weight:700;
+    font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.005em;
+  }
+  .sec-sub{font-family:var(--font-mono);font-size:12px;color:var(--ink-faint);margin-left:auto;letter-spacing:.1em;text-transform:uppercase}
+
+  /* ---------- why grid ---------- */
+  .why-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule)}
+  .why-card{background:var(--paper);padding:30px 28px;transition:background .25s}
+  .why-card:hover{background:var(--paper-2)}
+  .why-card .n{font-family:var(--font-mono);font-size:12px;color:var(--vermilion);margin-bottom:10px;letter-spacing:.1em}
+  .why-card h3{font-family:var(--font-display);font-weight:700;font-size:22px;margin-bottom:8px}
+  .why-card p{font-size:14.5px;color:var(--ink-soft)}
+  .why-card p en{font-style:italic;color:var(--ink);font-family:var(--font-display)}
+
+  /* ---------- what it does ---------- */
+  .do-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .do-card{
+    border:1px solid var(--rule);background:var(--paper);
+    padding:26px 24px;border-radius:4px;position:relative;
+    transition:transform .25s, box-shadow .25s;
+  }
+  .do-card:hover{transform:translateY(-4px);box-shadow:0 16px 30px -20px rgba(28,23,20,.4)}
+  .do-card .ico{font-size:26px;display:block;margin-bottom:14px}
+  .do-card h3{font-family:var(--font-display);font-weight:700;font-size:18px;margin-bottom:6px}
+  .do-card p{font-size:13.5px;color:var(--ink-soft);line-height:1.55}
+
+  /* ---------- how to ---------- */
+  .how-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:start}
+  .steps{display:flex;flex-direction:column;gap:26px}
+  .step{display:flex;gap:20px;align-items:baseline}
+  .step .num{
+    font-family:var(--font-display);font-weight:700;font-size:38px;
+    color:var(--vermilion);line-height:1;flex-shrink:0;width:48px;
+  }
+  .step .body h3{font-family:var(--font-display);font-weight:700;font-size:19px;margin-bottom:4px}
+  .step .body p{font-size:14.5px;color:var(--ink-soft)}
+  .example{
+    background:var(--chat-bg);color:var(--chat-fg);
+    border-radius:8px;padding:22px 22px 20px;font-family:var(--font-mono);
+    font-size:13px;line-height:1.7;position:relative;
+    box-shadow:0 0 0 1px var(--chat-line);
+  }
+  .example .label{color:var(--vermilion);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:12px;font-family:var(--font-mono)}
+  .example .q{color:#B9C9C6}
+  .example .c{color:var(--chat-soft)}
+
+  /* ---------- demo ---------- */
+  #demo{background:var(--paper-2);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+  .demo-note{text-align:center;font-family:var(--font-display);font-style:italic;color:var(--ink-soft);font-size:15px;max-width:60ch;margin:0 auto 48px}
+  .demo-block{margin-bottom:64px}
+  .demo-block:last-child{margin-bottom:0}
+  .demo-meta{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    font-family:var(--font-mono);font-size:12px;color:var(--ink-faint);
+    margin-bottom:18px;letter-spacing:.05em;
+  }
+  .demo-meta .tag{background:var(--ink);color:var(--paper);padding:3px 9px;border-radius:2px;letter-spacing:.1em}
+  .demo-meta .dot{width:3px;height:3px;border-radius:50%;background:var(--ink-faint)}
+
+  .convo{
+    background:var(--chat-bg);border-radius:14px;
+    padding:26px 24px 28px;
+    box-shadow:0 30px 60px -34px rgba(0,0,0,.55),0 0 0 1px var(--chat-line);
+    color:var(--chat-fg);
+  }
+  .convo .b{max-width:80%;padding:11px 15px;border-radius:14px;font-size:14px;line-height:1.6;margin-bottom:14px}
+  .convo .b.user{background:var(--user-bubble);color:#D6E3E0;margin-left:auto;border-bottom-right-radius:3px;font-family:var(--font-mono);font-size:13px}
+  .convo .b.kora{background:transparent;border:1px solid var(--chat-line);border-bottom-left-radius:3px}
+  .convo .b.kora .khead{font-size:12px;color:var(--vermilion);font-family:var(--font-mono);letter-spacing:.1em;margin-bottom:6px}
+  .convo .b.kora p{margin-bottom:8px}
+  .convo .b.kora p:last-child{margin-bottom:0}
+  .convo .b.kora em{color:#C9B89A;font-style:italic}
+
+  .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+  .pick{
+    background:#1F1A14;border:1px solid var(--chat-line);border-radius:8px;
+    padding:14px 13px;
+  }
+  .pick .rank{font-size:18px;margin-bottom:4px}
+  .pick .name{font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--chat-fg);line-height:1.3;margin-bottom:4px}
+  .pick .stat{font-family:var(--font-mono);font-size:11px;color:#B6A887;margin-bottom:8px}
+  .pick .reason{font-size:12px;color:var(--chat-soft);line-height:1.5;margin-bottom:10px}
+  .pick .meta{font-family:var(--font-mono);font-size:10.5px;color:#7E7361;line-height:1.6;white-space:pre-line}
+  .pick a{color:#9FB8B3;text-decoration:none;border-bottom:1px dotted #5A6E6A;font-size:10.5px;font-family:var(--font-mono)}
+  .pick a:hover{color:#C9DBD6}
+
+  .ways{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+  .way{
+    background:#1F1A14;border:1px solid var(--chat-line);border-radius:8px;
+    padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;
+  }
+  .way .rank{font-size:16px}
+  .way .wt{font-family:var(--font-display);font-weight:700;font-size:14.5px;color:var(--chat-fg);margin-bottom:3px}
+  .way .wd{font-size:12.5px;color:var(--chat-soft);line-height:1.55}
+  .way .wprice{font-family:var(--font-mono);font-size:13px;color:#C9A879;white-space:nowrap}
+
+  .paylist{margin:14px 0;padding-left:0;list-style:none;counter-reset:p}
+  .paylist li{
+    position:relative;padding:8px 0 8px 30px;font-size:13px;color:var(--chat-fg);line-height:1.55;
+    border-bottom:1px dashed var(--chat-line);
+  }
+  .paylist li:last-child{border-bottom:0}
+  .paylist li::before{counter-increment:p;content:counter:p);position:absolute;left:0;top:7px;font-family:var(--font-mono);font-size:11px;color:var(--vermilion)}
+  .paylist li b{color:#D6C9A8;font-weight:600}
+
+  .callout{
+    background:#1F1A14;border:1px solid var(--chat-line);border-left:3px solid var(--vermilion);
+    border-radius:6px;padding:14px 16px;margin-top:14px;font-size:12.5px;color:var(--chat-soft);line-height:1.6;
+  }
+  .callout b{color:#C9A879}
+  .callout .lab{font-family:var(--font-mono);font-size:11px;color:var(--vermilion);letter-spacing:.1em;display:block;margin-bottom:4px}
+
+  /* ---------- start ---------- */
+  #start{text-align:center;padding:84px 0 72px}
+  .start-card{
+    border:1px solid var(--rule);background:var(--paper);
+    padding:48px 36px;border-radius:6px;max-width:680px;margin:0 auto;
+    box-shadow:0 30px 60px -40px rgba(28,23,20,.3);
+  }
+  .seal{
+    width:64px;height:64px;border-radius:50%;background:var(--vermilion);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 22px;
+    color:var(--paper);font-family:var(--font-display);font-weight:700;font-size:24px;
+    box-shadow:0 0 0 4px var(--paper),0 0 0 5px var(--vermilion);
+    transform:rotate(-6deg);
+  }
+  #start h2{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,4vw,36px);margin-bottom:14px}
+  #start p{color:var(--ink-soft);font-size:15px;max-width:48ch;margin:0 auto 28px}
+  .notes{text-align:left;max-width:520px;margin:30px auto 0;font-family:var(--font-mono);font-size:12.5px;color:var(--ink-soft);line-height:1.8}
+  .notes .nl{color:var(--vermilion);margin-right:8px}
+  .notes b{color:var(--ink);font-weight:600}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--rule);padding:30px 0 40px;font-size:12.5px;color:var(--ink-faint)}
+  .foot-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:baseline}
+  footer a{color:var(--vermilion);text-decoration:none;border-bottom:1px dotted var(--vermilion)}
+
+  /* ---------- reveal anim ---------- */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  .reveal.d1{transition-delay:.08s}
+  .reveal.d2{transition-delay:.16s}
+  .reveal.d3{transition-delay:.24s}
+  .reveal.d4{transition-delay:.32s}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:880px){
+    .hero-grid{grid-template-columns:1fr;gap:36px}
+    .why-grid{grid-template-columns:1fr}
+    .do-grid{grid-template-columns:repeat(2,1fr)}
+    .how-wrap{grid-template-columns:1fr;gap:32px}
+    .picks{grid-template-columns:1fr}
+    .way{grid-template-columns:1fr;gap:6px}
+    .way .wprice{margin-top:4px}
+    .sec-sub{display:none}
+    .sec-head{gap:12px}
+  }
+  @media (max-width:520px){
+    .wrap{padding:0 20px}
+    .do-grid{grid-template-columns:1fr}
+    header{padding:40px 0 32px}
+    .convo{padding:20px 16px}
+    .convo .b{max-width:95%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    *{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <div class="brand">
+      <div class="mark">KORA<span>.</span></div>
+      <div class="tag">your friend in China</div>
+    </div>
+    <a class="nav-cta" href="https://t.me/Kora_china_bot" target="_blank" rel="noopener">@Kora_china_bot ↗</a>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow reveal">Telegram · 在中国用的 AI</div>
+        <h1 class="reveal d1">认识 KORA<br><span class="red">住在你中国的</span> 朋友。</h1>
+        <p class="hero-quote reveal d2">"Hey KORA here — your friend in China who connects you with the right people, and what they know."</p>
+        <p class="hero-lede reveal d3">KORA 是 Telegram 上的一个 AI。它不像别的 AI 拿着<b>过时的数据</b>把你指向三年前就关门的店——它靠本地人脉（厨师、博物馆主、设计师、地下音乐人）给你<b>第一手推荐</b>。两三个选择，每个都说清楚理由。</p>
+        <a class="btn-primary reveal d4" href="https://t.me/Kora_china_bot" target="_blank" rel="noopener">在 Telegram 打开 <span class="arrow">→</span></a>
+      </div>
+      <div class="chat-preview reveal d2">
+        <div class="cp-head">PREVIEW · @Kora_china_bot</div>
+        <div class="bubble user">I'm in Jing'an, Shanghai. Where do locals actually eat?</div>
+        <div class="bubble kora">
+          过滤掉游客 trap 和连锁——三个本地人真去的：
+          <span class="pick">人和馆 <em>¥154 · ⭐4.7</em></span>
+          <span class="pick">简小姐 <em>¥75 · 独立店</em></span>
+          <span class="pick">毛头老爹 <em>弄堂里 · homey</em></span>
+        </div>
+        <div class="cp-typing"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ 01 WHY ============ -->
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-num">01 /</div>
+      <h2 class="sec-title">为什么是 KORA</h2>
+      <div class="sec-sub">differentiation</div>
+    </div>
+    <div class="why-grid reveal d1">
+      <div class="why-card">
+        <div class="n">— 01</div>
+        <h3>不过时</h3>
+        <p>别的 AI 跑在<en>frozen data</en>上，把你指向早关门的店。KORA 的圈子保持鲜活——开没开、换没换、还排不排队，它知道。</p>
+      </div>
+      <div class="why-card">
+        <div class="n">— 02</div>
+        <h3>本地人脉</h3>
+        <p>不靠爬来的点评，靠人：厨师、博物馆馆主、设计师、<en>underground musicians</en>——城里那帮真会玩的。</p>
+      </div>
+      <div class="why-card">
+        <div class="n">— 03</div>
+        <h3>第一手，不是猜</h3>
+        <p><en>firsthand, never a generic guess.</en> 给的是内行的话，不是通用模板套出来的废话。</p>
+      </div>
+      <div class="why-card">
+        <div class="n">— 04</div>
+        <h3>给理由</h3>
+        <p>永远两三个选择，每个都附"为什么是它"。评分、人均、是不是独立店、走几分钟——讲清楚，你自己挑。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 WHAT ============ -->
+<section id="what">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-num">02 /</div>
+      <h2 class="sec-title">它擅长什么</h2>
+      <div class="sec-sub">what it's good for</div>
+    </div>
+    <div class="do-grid reveal d1">
+      <div class="do-card"><span class="ico">🍜</span><h3>本地人真吃的馆子</h3><p>附近一带本地人真正去吃的店，不是攻略上抄来的。</p></div>
+      <div class="do-card"><span class="ico">🍸</span><h3>合你调性的酒吧</h3><p>夜生活按你的 vibe 配，本地人自己留着不去发小红书的那种。</p></div>
+      <div class="do-card"><span class="ico">🚕</span><h3>出行与导航</h3><p>出租、地铁、换乘——"Google Maps 在中国用不了"这事它替你兜了。</p></div>
+      <div class="do-card"><span class="ico">💳</span><h3>生存基础</h3><p>支付宝、微信支付、VPN、现金——刚落地最该先办的事，分步教你。</p></div>
+      <div class="do-card"><span class="ico">✨</span><h3>新店 / 市集 / 快闪</h3><p>新开的、快闪的、明信片之外的宝藏，城里正在发生的事。</p></div>
+      <div class="do-card"><span class="ico">🗺️</span><h3>高德地图链接</h3><p>每个推荐都带可点开的高德链接，带经纬度，让你不会迷路。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 HOW ============ -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-num">03 /</div>
+      <h2 class="sec-title">怎么用</h2>
+      <div class="sec-sub">how to talk to it</div>
+    </div>
+    <div class="how-wrap">
+      <div class="steps reveal d1">
+        <div class="step">
+          <div class="num">01</div>
+          <div class="body"><h3>告诉它你在哪</h3><p>城市 + 街区就行，比如"上海静安寺一带"。或者直接丢个定位 📍。</p></div>
+        </div>
+        <div class="step">
+          <div class="num">02</div>
+          <div class="body"><h3>说你想要什么</h3><p>吃的、喝的、咖啡、散步……越具体越好——"想吃本地人去的本帮菜，不要游客 trap"。</p></div>
+        </div>
+        <div class="step">
+          <div class="num">03</div>
+          <div class="body"><h3>给点条件</h3><p>预算、忌口、人数、时间。它会回两三个选择，每个带理由和高德链接。</p></div>
+        </div>
+      </div>
+      <div class="example reveal d2">
+        <div class="label">// 示例提问</div>
+        <div class="q">I'm in Shanghai, around Jing'an<br>district. Where do locals actually<br>eat — not tourist traps? Give me<br>2-3 picks, each with a reason.</div>
+        <div class="c" style="margin-top:14px;color:var(--chat-soft)"># 英文界面，英文提问最顺<br># 中文它也懂，但英文更稳</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 DEMO ============ -->
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-num">04 /</div>
+      <h2 class="sec-title">看它真干了一票</h2>
+      <div class="sec-sub">live demos · 2026-07-01</div>
+    </div>
+    <p class="demo-note reveal d1">下面是两段真实对话，原样照搬，连 emoji 和提醒都没动。看完你就知道它和别的 AI 差在哪。</p>
+
+    <!-- demo 1: food -->
+    <div class="demo-block reveal d2">
+      <div class="demo-meta">
+        <span class="tag">DEMO 01</span><span class="dot"></span>
+        <span>静安找馆子 · 美食</span><span class="dot"></span>
+        <span>2026-07-01 18:10 CST</span>
+      </div>
+      <div class="convo">
+        <div class="b user">I'm in Shanghai, around Jing'an district. Where do locals actually eat — not tourist traps? Give me 2-3 picks, each with a reason.</div>
+        <div class="b kora">
+          <div class="khead">KORA</div>
+          <p>Got you, zht! Filtered out the tourist traps and chains — here are 3 spots where Jing'an locals actually eat 🍜</p>
+          <div class="picks">
+            <div class="pick">
+              <div class="rank">🥇</div>
+              <div class="name">人和馆 Renhe Guan</div>
+              <div class="stat">⭐ 4.7 · ¥154/人</div>
+              <div class="reason">静安寺一带评分最高的正经本帮菜。红烧肉、草头圈子做得正。本地人带父母来吃。地铁口走 3 分钟。</div>
+              <div class="meta">📮 愚园路142号
+📞 021-62668003
+🕐 11:00–14:00, 17:00–21:30</div>
+              <a href="https://uri.amap.com/marker?position=121.445131,31.224396&name=人和馆" target="_blank" rel="noopener">高德地图 ↗</a>
+            </div>
+            <div class="pick">
+              <div class="rank">🥈</div>
+              <div class="name">简小姐·上海餐厅 Miss Jian</div>
+              <div class="stat">⭐ 4.6 · ¥75/人</div>
+              <div class="reason">名字没带"分店"后缀=真独立店，不是连锁。价位只有人和馆一半，本地人工作日晚饭的性价比之选。</div>
+              <div class="meta">📮 北京西路1700号
+📞 15821231421
+🕐 10:00–21:30</div>
+              <a href="https://uri.amap.com/marker?position=121.443581,31.225485&name=简小姐上海餐厅" target="_blank" rel="noopener">高德地图 ↗</a>
+            </div>
+            <div class="pick">
+              <div class="rank">🥉</div>
+              <div class="name">毛头老爹饭店 Maotou Laoba</div>
+              <div class="stat">⭐ 4.6 · ¥110/人</div>
+              <div class="reason">弄堂里藏着的小馆，像在别人家吃饭。⚠️ 带分店后缀不算纯独立，但菜是认真的。</div>
+              <div class="meta">📮 愚园路246弄6号
+📞 19301279382
+🕐 11:00–15:00, 17:00–22:00</div>
+              <a href="https://uri.amap.com/marker?position=121.443765,31.223415&name=毛头老爹饭店" target="_blank" rel="noopener">高德地图 ↗</a>
+            </div>
+          </div>
+          <p><b>My call:</b> 想正经吃顿本帮 → 人和馆；想便宜好吃 → 简小姐；想要弄堂家宴感 → 毛头老爹。</p>
+          <div class="callout"><span class="lab">⚠️ heads up</span>高德的营业时间是静态的，不是实时的——去晚了先打个电话确认还开不开。</div>
+          <p style="margin-top:12px"><em>Want me to add an Amap navigation link you can tap, or line up a cocktail bar nearby for after dinner? 😊</em></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- demo 2: transit + pay -->
+    <div class="demo-block reveal d3">
+      <div class="demo-meta">
+        <span class="tag">DEMO 02</span><span class="dot"></span>
+        <span>浦东机场进城 + 无现金支付</span><span class="dot"></span>
+        <span>出行 · 生存基础</span>
+      </div>
+      <div class="convo">
+        <div class="b user">I just landed at Shanghai Pudong airport. What's the cheapest way to get to the city center, and how do I pay without cash?</div>
+        <div class="b kora">
+          <div class="khead">KORA</div>
+          <p>Welcome to Shanghai, zht! 🛬 Just landed at Pudong (PVG) — here's the cheapest way in + how to pay cashless.</p>
+          <div class="ways">
+            <div class="way">
+              <div class="rank">🥇</div>
+              <div><div class="wt">地铁 2 号线</div><div class="wd">从 PVG 直插市区，去静安要换乘，但价格无敌。注意：末班车约 22:00 离开 PVG，晚了就选 3 号方案。</div></div>
+              <div class="wprice">~¥8</div>
+            </div>
+            <div class="way">
+              <div class="rank">🥈</div>
+              <div><div class="wt">磁悬浮 + 地铁</div><div class="wd">磁悬浮 300km/h，8 分钟到龙阳路（地铁要 40+ 分）。再换 2 号线。又快又好玩，还算便宜。</div></div>
+              <div class="wprice">~¥50</div>
+            </div>
+            <div class="way">
+              <div class="rank">🥉</div>
+              <div><div class="wt">滴滴打车 DiDi</div><div class="wd">晚了（地铁停了）或带行李时选。比机场拉客的黑车靠谱得多。别理在到达厅主动凑上来的司机，走 app 或官方出租队。</div></div>
+              <div class="wprice">~¥150–200</div>
+            </div>
+          </div>
+          <div class="callout"><span class="lab">💳 how to pay without cash · do this FIRST</span>这里一切靠支付宝或微信支付，外卡在别处基本刷不了。<b>落地先办：</b>下支付宝 → Me → Bank Cards → 绑 Visa/Mastercard（自动结汇）。地铁：支付宝搜"地铁"小程序生成乘车码，闸机扫码进站，不用买票。滴滴也内嵌在支付宝里，下车自动扣。</div>
+          <div class="callout"><span class="lab">💡 real tips</span>• 在机场就用免费 WiFi "Aiport-Free-WiFi-PVG" 把卡绑好，别等卡在闸机前才弄。<br>• 留 ¥100–200 现金备用，小摊贩可能只收现金。<br>• 22:00 前地铁、之后滴滴——整件事就这一个决策。</div>
+          <p style="margin-top:12px"><em>What time is it for you right now, and are you heading to Jing'an? Tell me and I'll give you the exact line + transfer, or a DiDi estimate 🗺️</em></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 START ============ -->
+<section id="start">
+  <div class="wrap">
+    <div class="start-card reveal">
+      <div class="seal">荐</div>
+      <h2>上手试试</h2>
+      <p>点下面打开 Telegram，找到 @Kora_china_bot，按 Start。它会问你"在哪、想要什么"——照实说就行。</p>
+      <a class="btn-primary" href="https://t.me/Kora_china_bot" target="_blank" rel="noopener">在 Telegram 打开 KORA <span class="arrow">→</span></a>
+      <div class="notes">
+        <div><span class="nl">01</span><b>英文界面</b>，用英文提问最顺；中文它也懂，但英文更稳。</div>
+        <div><span class="nl">02</span>Telegram 在中国大陆无法直接访问，<b>需自备网络条件</b>。</div>
+        <div><span class="nl">03</span>打开后按上面三步来：你在哪 → 想要什么 → 给点条件。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div>这是一页介绍，非 KORA 官方页面 · 内容基于 <a href="https://t.me/Kora_china_bot" target="_blank" rel="noopener">@Kora_china_bot</a> 于 2026-07-01 的实际体验。</div>
+    <div>KORA · your friend in China</div>
+  </div>
+</footer>
+
+<script>
+  // scroll reveal
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  }, {threshold:.12, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+  // nav shadow on scroll
+  var nav = document.querySelector('nav');
+  var onScroll = function(){
+    if(window.scrollY > 8){ nav.style.boxShadow = '0 4px 18px -14px rgba(28,23,20,.5)'; }
+    else { nav.style.boxShadow = 'none'; }
+  };
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+</script>
+</body>
+</html>
